@@ -8,8 +8,8 @@
  * MCP4728 通过 I2C 实时刷新输出，不写入其内部 EEPROM；当前配置为在 1 MHz I2C 下生成 4 路 2 kHz 波形。
  * 
  * 采样策略：
- *   每周期仅使用 kWaveTableSamples = 32 个采样点，以折中波形保真度与总线带宽。
- *   目标频率 kWaveFrequencyHz = 2000 Hz → kSampleRateHz = 64 kS/s (2000 * 32)。
+ *   每周期仅使用 kWaveTableSamples = 320 个采样点，以折中波形保真度与总线带宽。
+ *   目标频率 kWaveFrequencyHz = 2000 Hz → kSampleRateHz = 640000 (2000 * 320)。
  *   单点间隔 kSamplePeriodUs ≈ 15.625 µs。
  * 
  * 波形表与幅度缩放：
@@ -33,7 +33,7 @@
  *   Vout ≈ (code / 4095) * Vref。
  *   峰峰值电压 ≈ (2 * amplitude / 4095) * Vref。
  *   若使用内部 2.048 V 参考 (增益 x1) → 替换 Vref=2.048；若内部参考增益 x2 → Vref=4.096；外部参考则用实际 VDD。
- * 
+ *  
  * EEPROM 说明：
  *   当前仅调用 mcp.setChannelValue() 进行瞬时寄存器更新，未调用任何 EEPROM 保存函数，因此掉电后不会自动保持这些电压与配置。
  *   若需掉电保持，可在所有 setChannelValue 之后调用库中可能存在的保存例程 (例如 saveToEEPROM / store 等，视库版本而定)。
@@ -44,10 +44,10 @@
  *   - 若接近满量程（方波 2000 → 4000 P-P）注意参考电压与负载引起的线性与建立时间问题。
  */
 // 波形模式选择：
-// MODE_BASE_32_2K  : 32 samples/cycle @ 2 kHz   → 64 kS/s （原始）
-// MODE_HIGH_64_1K  : 64 samples/cycle @ 1 kHz   → 64 kS/s （提高分辨率，保持总带宽）
-// MODE_HIGH_64_2K  : 64 samples/cycle @ 2 kHz   → 128 kS/s （提高分辨率并保持频率，I2C 负载加倍）
-// 注意：128 kS/s 在 1 MHz I2C 下接近/超过安全余量。单独更新 4 通道若每通道 3~4 字节，将产生 ~384–512 kB/s 数据流。
+// MODE_BASE_32_2K  : 320 samples/cycle @ 2 kHz   → 640 kS/s （原始）
+// MODE_HIGH_64_1K  : 640 samples/cycle @ 1 kHz   → 640 kS/s （提高分辨率，保持总带宽）
+// MODE_HIGH_64_2K  : 640 samples/cycle @ 2 kHz   → 1280 kS/s （提高分辨率并保持频率，I2C 负载加倍）
+// 注意：1280 kS/s 在 1 MHz I2C 下接近/超过安全余量。单独更新 4 通道若每通道 3~4 字节，将产生 ~384–512 kB/s 数据流。
 // 若库不支持一次性批量写 4 通道（单事务），实际可能出现延迟抖动或丢相位（波形失真）。
 // 可选改进：
 //   1. 尝试提升 I2C 时钟（若 MCP4728 与主控支持更高，如 1.7–3.4 MHz）。
@@ -67,15 +67,15 @@ enum WaveMode : uint8_t {
 #endif
 
 #if (WAVE_MODE_SELECTED == MODE_BASE_32_2K)
-constexpr size_t kWaveTableSamples = 32;
+constexpr size_t kWaveTableSamples = 320;
 constexpr uint32_t kWaveFrequencyHz = 2000;
-constexpr uint32_t kSampleRateHz = kWaveFrequencyHz * kWaveTableSamples; // 64000
+constexpr uint32_t kSampleRateHz = kWaveFrequencyHz * kWaveTableSamples; // 640000
 #elif (WAVE_MODE_SELECTED == MODE_HIGH_64_1K)
-constexpr size_t kWaveTableSamples = 64;
+constexpr size_t kWaveTableSamples = 640;
 constexpr uint32_t kSampleRateHz = 64000; // 保持总更新速率
 constexpr uint32_t kWaveFrequencyHz = kSampleRateHz / kWaveTableSamples; // 1000
 #elif (WAVE_MODE_SELECTED == MODE_HIGH_64_2K)
-constexpr size_t kWaveTableSamples = 64;
+constexpr size_t kWaveTableSamples = 640;
 constexpr uint32_t kWaveFrequencyHz = 2000; // 目标保持 2 kHz
 constexpr uint32_t kSampleRateHz = kWaveFrequencyHz * kWaveTableSamples; // 128000
 #else
