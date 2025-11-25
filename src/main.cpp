@@ -33,7 +33,7 @@
  *   Vout ≈ (code / 4095) * Vref。
  *   峰峰值电压 ≈ (2 * amplitude / 4095) * Vref。
  *   若使用内部 2.048 V 参考 (增益 x1) → 替换 Vref=2.048；若内部参考增益 x2 → Vref=4.096；外部参考则用实际 VDD。
- * 
+ *  
  * EEPROM 说明：
  *   当前仅调用 mcp.setChannelValue() 进行瞬时寄存器更新，未调用任何 EEPROM 保存函数，因此掉电后不会自动保持这些电压与配置。
  *   若需掉电保持，可在所有 setChannelValue 之后调用库中可能存在的保存例程 (例如 saveToEEPROM / store 等，视库版本而定)。
@@ -67,9 +67,9 @@ enum WaveMode : uint8_t {
 #endif
 
 #if (WAVE_MODE_SELECTED == MODE_BASE_32_2K)
-constexpr size_t kWaveTableSamples = 32;
+constexpr size_t kWaveTableSamples = 320;
 constexpr uint32_t kWaveFrequencyHz = 2000;
-constexpr uint32_t kSampleRateHz = kWaveFrequencyHz * kWaveTableSamples; // 64000
+constexpr uint32_t kSampleRateHz = kWaveFrequencyHz * kWaveTableSamples; // 640000
 #elif (WAVE_MODE_SELECTED == MODE_HIGH_64_1K)
 constexpr size_t kWaveTableSamples = 64;
 constexpr uint32_t kSampleRateHz = 64000; // 保持总更新速率
